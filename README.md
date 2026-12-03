@@ -53,6 +53,7 @@ azure-landing-zone/
 ├── app/
 │   ├── server.js           # Tiny Node app that reports whether the secret resolved
 │   └── package.json
+├── docs/                   # Screenshots used in this README
 └── .github/workflows/
     └── deploy.yml          # Validate + deploy with OIDC
 ```
@@ -100,9 +101,27 @@ Expected response:
 
 `loaded: true` shows the app read the secret from Key Vault through its managed identity. In the portal, the web app's *Environment variables* page shows the `API_KEY` setting with a green **Key vault** source.
 
-<!-- Add screenshots here -->
-<!-- ![Live response](docs/live-response.png) -->
-<!-- ![Key Vault reference resolved](docs/keyvault-reference.png) -->
+### Screenshots
+
+**Live response: the secret loaded from Key Vault**
+
+![Live response](docs/live-response.png)
+
+**Key Vault reference resolved in the web app settings**
+
+![Key Vault reference resolved](docs/keyvault-reference.png)
+
+**What-if preview before deploying**
+
+![What-if output](docs/what-if-output.png)
+
+**Access control test: removing the role assignment returns `ForbiddenByRbac`**
+
+![Forbidden error test](docs/forbidden-error-test.png)
+
+**Passwordless deployment with GitHub Actions and OIDC**
+
+![GitHub Actions success](docs/actions-success.png)
 
 ## CI/CD with GitHub Actions and OIDC
 
@@ -121,6 +140,7 @@ Problems I hit while building this, and the fixes:
 - **`SubscriptionIsOverQuotaForSku`:** a new subscription had a B1 quota of 0. Fixed by requesting a quota increase on the Azure Quotas page for App Service.
 - **`AADSTS700213` on the GitHub login:** GitHub's OIDC subject now includes the account and repo IDs (`repo:owner@id/repo@id:ref:...`). The federated credential's subject has to match the token exactly, so I recreated it with the ID-style subject.
 - **Key Vault name conflicts:** purge protection keeps a deleted vault's name reserved. Names include `uniqueString(resourceGroup().id)`, so a new resource group gets a new name.
+- **Role removal not taking effect right away:** RBAC changes can take several minutes to propagate, and App Service caches resolved Key Vault references. Re-saving the app setting forces a fresh lookup.
 - **Empty `$app` in PowerShell:** variables don't survive across terminal windows. I look the name up with `az webapp list` after each deployment.
 
 ## Cost and cleanup
