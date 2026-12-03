@@ -15,14 +15,14 @@ param workload string = 'lzone'
 ])
 param environment string = 'dev'
 
-var prefix = '${workload}-${environment}'
-
 @secure()
 @description('Value stored in Key Vault as the api-key secret.')
 param apiKeyValue string
 
+var prefix = '${workload}-${environment}'
 var suffix = uniqueString(resourceGroup().id)
 var keyVaultName = take('kv-${workload}-${suffix}', 24)
+var appName = 'app-${prefix}-${suffix}'
 
 module network 'modules/network.bicep' = {
   name: 'network'
@@ -41,3 +41,20 @@ module keyVault 'modules/keyvault.bicep' = {
     secretValue: apiKeyValue
   }
 }
+
+module app 'modules/app.bicep' = {
+  name: 'app'
+  params: {
+    location: location
+    prefix: prefix
+    appName: appName
+    integrationSubnetId: network.outputs.appSubnetId
+    keyVaultName: keyVault.outputs.keyVaultName
+    vaultUri: keyVault.outputs.vaultUri
+    secretName: keyVault.outputs.secretName
+  }
+}
+
+output webAppUrl string = 'https://${app.outputs.defaultHostName}'
+output keyVaultName string = keyVault.outputs.keyVaultName
+output webAppName string = app.outputs.appName

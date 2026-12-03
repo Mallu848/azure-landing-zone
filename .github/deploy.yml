@@ -1,0 +1,51 @@
+name: Deploy landing zone
+
+on:
+  pull_request:
+    paths:
+      - 'main.bicep'
+      - 'main.bicepparam'
+      - 'modules/**'
+  push:
+    branches: [main]
+    paths:
+      - 'main.bicep'
+      - 'main.bicepparam'
+      - 'modules/**'
+  workflow_dispatch:
+
+permissions:
+  id-token: write   # lets the job request an OIDC token
+  contents: read
+
+env:
+  RESOURCE_GROUP: rg-landingzone-dev
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+      - name: Lint and compile Bicep
+        run: |
+          az bicep lint --file main.bicep
+          az bicep build --file main.bicep --stdout > /dev/null
+
+  deploy:
+    needs: validate
+    if: github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    env:
+      API_KEY_VALUE: ${{ secrets.API_KEY_VALUE }}
+    steps:
+      - uses: actions/checkout@v6
+      - name: Sign in to Azure with OIDC
+        uses: azure/login@v2
+        with:
+          client-id: ${{ secrets.AZURE_CLIENT_ID }}
+          tenant-id: ${{ secrets.AZURE_TENANT_ID }}
+          subscription-id: ${{ secrets.AZURE_SUBSCRIPTION_ID }}
+      - name: Preview changes (what-if)
+        run: az deployment group what-if --resource-group $RESOURCE_GROUP --parameters main.bicepparam
+      - name: Deploy
+        run: az deployment group create --resource-group $RESOURCE_GROUP --parameters main.bicepparam --name "gh-${{ github.run_number }}"
