@@ -1,0 +1,6 @@
+{
+  "name": "github-main",
+  "issuer": "https://token.actions.githubusercontent.com",
+  "subject": "repo:Mallu848@77422243/azure-landing-zone@1481726551:ref:refs/heads/main",
+  "audiences": ["api://AzureADTokenExchange"]
+}
