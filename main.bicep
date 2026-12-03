@@ -17,10 +17,27 @@ param environment string = 'dev'
 
 var prefix = '${workload}-${environment}'
 
+@secure()
+@description('Value stored in Key Vault as the api-key secret.')
+param apiKeyValue string
+
+var suffix = uniqueString(resourceGroup().id)
+var keyVaultName = take('kv-${workload}-${suffix}', 24)
+
 module network 'modules/network.bicep' = {
   name: 'network'
   params: {
     location: location
     prefix: prefix
+  }
+}
+
+module keyVault 'modules/keyvault.bicep' = {
+  name: 'keyvault'
+  params: {
+    location: location
+    keyVaultName: keyVaultName
+    allowedSubnetId: network.outputs.appSubnetId
+    secretValue: apiKeyValue
   }
 }
